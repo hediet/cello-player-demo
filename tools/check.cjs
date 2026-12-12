@@ -1,0 +1,208 @@
+const {chromium}=require('playwright-core'),assert=require('node:assert/strict');
+(async()=>{
+ const b=await chromium.launch({args:['--enable-unsafe-swiftshader']});
+ try{
+  const page=await b.newPage({viewport:{width:1194,height:834},hasTouch:true});
+  const errors=[];
+  page.on('pageerror',e=>{console.error(e);errors.push(e.message)});
+  page.on('console',m=>{if(m.type()==='error')errors.push(m.text().slice(0,500))});
+  const url=process.argv[2]||require('url').pathToFileURL(process.cwd()+'/preview.html').href;
+  await page.goto(url);assert.equal(page.url(),url);assert.deepEqual(errors,[]);
+  assert.match(await page.title(),/Dvořák · Cello Concerto in B minor/);
+  const stage=page.locator('#stage');
+  const button=name=>page.getByRole('button',{name,exact:true});
+  const slider=page.getByRole('slider',{name:'Transition progress'});
+  const note=async(i,title)=>{
+   const head=page.locator(`svg .head[data-i="${i}"][data-j="0"]`);
+   assert.equal(await head.locator('title').textContent(),title);
+   await head.click();
+   assert.equal(await page.evaluate(()=>at),i);
+  };
+  const shot=async name=>{await page.waitForFunction(()=>animation===0);await stage.screenshot({path:name+'.png'})};
+  await shot('initial');
+  assert(await page.evaluate(()=>!!model));
+  assert.equal(await page.locator('svg .head').count(),300);
+  assert.deepEqual(await page.evaluate(()=>{
+   const blocked=[];
+   for(const [i,[head]] of nodes.entries()){
+    head.scrollIntoView({block:'nearest',inline:'nearest'});
+    const b=head.getBoundingClientRect();
+    if(document.elementFromPoint(b.x+b.width/2,b.y+b.height/2)?.closest('.head')!==head)blocked.push(i);
+   }
+   paper.scrollTo(0,0);
+   return blocked;
+  }),[]);
+  assert.equal(await page.locator('#pitch').textContent(),'E♭4');
+  assert.match(await page.locator('#steps').textContent(),/2 on the A string/);
+  const pos=()=>page.evaluate(()=>[cameraX,cameraY,canvas.clientWidth,canvas.clientHeight]);
+  const next=async()=>button('Next note').click();
+  const previous=async()=>button('Previous note').click();
+  assert.equal(await button('Player view').getAttribute('aria-pressed'),'true');
+  const playerPoint=await page.evaluate(()=>view.project(contact(events[0].notes[0])));
+  await button('Player view').tap();
+  assert.equal(await button('Player view').getAttribute('aria-pressed'),'false');
+  const frontPoint=await page.evaluate(()=>view.project(contact(events[0].notes[0])));
+  assert(Math.abs(frontPoint[1]-playerPoint[1])>15);
+  await button('Player view').tap();
+  await button('10').tap();await shot('shift');
+  assert(await page.evaluate(()=>at===1&&pose===plan[1]));
+  await button('Reset view').tap();
+  const start=await pos();
+  await page.evaluate(()=>{window.samples=[];const frame=()=>{samples.push([cameraY,pose.rig.fingers[1][3][2]]);if(samples.length<100)requestAnimationFrame(frame)};requestAnimationFrame(frame)});
+  await next();await page.waitForFunction(()=>!animation);
+  const samples=await page.evaluate(()=>samples);
+  assert(new Set(samples.map(p=>p[1])).size>=3);assert(samples.every(p=>p[0]===start[1]));
+  assert.deepEqual(await pos(),start);
+  await previous();await page.waitForFunction(()=>!animation);
+  assert(await page.evaluate(()=>at===1&&from===plan[2]&&pose===plan[1]));
+  assert.match(await page.locator('#pitch').textContent(),/B♭4\s+→\s+A♭4/);
+  await note(4,'Bar 225 · A♭4 · Index');await page.waitForFunction(()=>!animation);
+  assert(await page.evaluate(()=>from===plan[1]&&pose===plan[4]));
+  await next();
+  assert(await slider.isDisabled());
+  assert(await page.evaluate(()=>animation===0&&pose===plan[5]));
+  await button('Animato').tap();await shot('animato');
+  assert(await page.evaluate(()=>at===44&&markers.opacity.T===.5&&markers.opacity[1]===1));
+  await page.getByRole('button',{name:'Full cello'}).click();await shot('whole');
+  await page.getByRole('button',{name:'Skeleton'}).click();await shot('arm');
+  const viewer=page.locator('canvas[aria-label*="Rotatable"]');
+  await viewer.hover();await page.mouse.down();await page.mouse.move(1090,305,{steps:3});await page.mouse.up();
+  await shot('body');
+  await viewer.hover();await page.mouse.down();await page.mouse.move(1160,300,{steps:4});await page.mouse.up();
+  await shot('rear');
+  await page.getByRole('button',{name:'Reset view'}).click();
+  await page.getByRole('button',{name:'Skeleton'}).click();
+  await page.getByRole('button',{name:'Hand detail'}).click();
+  await button('Pickup').click();
+  await shot('low');
+  assert(await page.evaluate(()=>at===0&&from===plan[44]&&pose===plan[0]));
+  await button('Player view').tap();
+  await button('Reset view').tap();
+  const halfAlpha=await page.evaluate(()=>{
+   draw();
+   const image=document.createElement('canvas');
+   image.width=surface.width;image.height=surface.height;
+   const g=image.getContext('2d');
+   g.drawImage(surface,0,0);
+   const {data}=g.getImageData(0,0,image.width,image.height);
+   let count=0;
+   for(let i=3;i<data.length;i+=4){
+    if(Math.abs(data[i]-128)<=1&&[-8,8,-8*image.width,8*image.width].every(d=>Math.abs(data[i+d]-128)<=1))count++;
+   }
+   return count;
+  });
+  assert(halfAlpha>100,`expected translucent finger interiors, got ${halfAlpha} pixels`);
+  await button('Player view').tap();
+  await next();await shot('low2');
+  await button('11').click();
+  await page.waitForFunction(()=>animation===0);
+  assert(await page.evaluate(()=>at===172&&events[at].bar===248));
+  const c=page.locator('canvas[aria-label*="Rotatable"]');
+  await c.hover();await page.mouse.down();await page.mouse.move(1060,300,{steps:2});await page.mouse.up();
+  await shot('side');
+  await page.getByRole('button',{name:'Reset view'}).tap();
+  const box=await c.boundingBox(),x=box.x+box.width/2,y=box.y+box.height/2;
+  const session=await page.context().newCDPSession(page);
+  for(const [type,d] of [['touchStart',40],['touchMove',55],['touchMove',70],['touchEnd',0]]){
+   await session.send('Input.dispatchTouchEvent',{type,touchPoints:d?[{x:x-d,y,id:1},{x:x+d,y,id:2}]:[]});
+  }
+  await page.waitForFunction(()=>scale>1.4,null,{timeout:2000});
+  await page.getByRole('button',{name:'Reset view'}).tap();
+  await page.getByRole('button',{name:'Skeleton'}).tap();
+  await page.screenshot({path:'tablet.png'});
+  await button('Skeleton').tap();
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await note(19,'Bar 230 · B4 · Ring');
+  await note(20,'Bar 230 · A♯4 · Ring');
+  assert(await page.evaluate(()=>!animation&&pose===plan[20]));
+  assert.match(await page.locator('#gesture').textContent(),/toward the nut/);
+  await slider.fill('0');
+  assert(await page.evaluate(()=>pose===plan[19]&&markers.down.length===3));
+  const fingerLabels=()=>page.evaluate(()=>{
+   const seen=[],fill=ctx.fillText;
+   ctx.fillText=function(text,x,y){if(/^\d$/.test(text))seen.push({text,x,y});fill.call(this,text,x,y)};
+   try{draw()}finally{ctx.fillText=fill}
+   return seen;
+  });
+  const labels=await fingerLabels();
+  assert(['1','2','3'].every(f=>labels.some(l=>l.text===f)));
+  await shot('support');
+  await slider.fill('50');
+  assert.equal(await page.locator('#phase').textContent(),'Slide 3');
+  assert(await page.evaluate(()=>!animation&&!markers.down.length&&markers.opacity[3]===.5));
+  await page.locator('aside').screenshot({path:'guide.png'});
+  await slider.press('ArrowLeft');
+  assert(await page.evaluate(()=>at===20&&progress===.49));
+  const mid=await page.evaluate(()=>[pose.q,markers.opacity,cameraX,cameraY]);
+  await note(20,'Bar 230 · A♯4 · Ring');
+  assert(await page.evaluate(()=>progress===.49&&!animation));
+  await previous();
+  assert.deepEqual(await page.evaluate(()=>[from.q,from.opacity,...cameraPath[0].slice(0,2)]),mid);
+  assert(await page.evaluate(()=>at===19&&pose===plan[19]));
+  await next();
+  await slider.fill('100');
+  await button('Replay transition').tap();
+  await page.waitForFunction(()=>animation&&progress>.12);
+  await button('Pause transition').tap();
+  assert(await page.evaluate(()=>!animation&&progress>0&&progress<1));
+  await button('Resume transition').tap();
+  await page.waitForFunction(()=>!animation&&progress===1);
+  await note(23,'Bar 231 · F♯4 · Little');
+  assert.match(await page.locator('#pitch').textContent(),/Grace note/);
+  await note(45,'Bar 240 · D♯4 · Middle');
+  await note(46,'Bar 240 · B4 · Ring');
+  assert.match(await page.locator('#support').textContent(),/1 on D · 2 on D/);
+  await slider.fill('50');
+  assert(await page.evaluate(()=>markers.opacity[1]===1&&markers.opacity[2]===1&&markers.opacity[3]===.5));
+  await slider.fill('100');
+  await page.locator('aside').screenshot({path:'held.png'});
+  await next();
+  assert(await slider.isDisabled());
+  assert(await page.evaluate(()=>at===47&&from.rig===to.rig&&markers.down.length===3));
+  assert.match(await page.locator('#gesture').textContent(),/Bow only · A → D/);
+  await note(158,'Bar 247 · D♯4 · Index');
+  assert.match(await page.locator('#target').textContent(),/sul D.*Printed fingering/);
+  await note(203,'Bar 249 · E4 · Middle');
+  await note(204,'Bar 250 · E♯4 · Index');
+  await slider.fill('50');
+  assert.equal(await page.locator('#phase').textContent(),'Slide 1');
+  await slider.fill('100');
+  await page.setViewportSize({width:834,height:1194});
+  await note(254,'Bar 253 · G5 · Ring');
+  assert(await page.evaluate(()=>markers.down.length===3));
+  assert(await page.locator('aside').evaluate(el=>el.scrollHeight<=el.clientHeight&&el.scrollWidth<=el.clientWidth));
+  await page.screenshot({path:'portrait.png'});
+  await page.setViewportSize({width:768,height:1024});
+  for(const mode of ['player','front']){
+   if(mode==='front')await button('Player view').tap();
+   const badges=await fingerLabels();
+   assert.equal(badges.length,3);
+   for(const [i,p] of badges.entries())for(const q of badges.slice(0,i)){
+    assert(Math.hypot(p.x-q.x,p.y-q.y)>=20,`overlapping finger labels in ${mode} view`);
+   }
+  }
+  await button('Player view').tap();
+  assert(await page.evaluate(()=>paper.scrollWidth===paper.clientWidth));
+  await button('Zoom score in').tap();
+  assert(await page.evaluate(()=>paper.scrollWidth>paper.clientWidth));
+  await button('Zoom score out').tap();
+  assert(await page.evaluate(()=>paper.scrollWidth===paper.clientWidth));
+  await note(299,'Bar 255 · B♭4 · Middle');
+  assert(await button('Next note').isDisabled());
+  await page.addInitScript(()=>{
+   const original=HTMLCanvasElement.prototype.getContext;
+   HTMLCanvasElement.prototype.getContext=function(kind,...args){
+    return kind==='webgl2'?null:original.call(this,kind,...args);
+   };
+  });
+  await page.goto(url);assert.equal(page.url(),url);
+  assert.match(await page.locator('#hint').textContent(),/Simplified view/);
+  await note(45,'Bar 240 · D♯4 · Middle');
+  await note(46,'Bar 240 · B4 · Ring');
+  await slider.fill('50');
+  assert(await page.evaluate(()=>!model&&markers.opacity[1]===1&&markers.opacity[4]===.5));
+  await shot('fallback');
+  assert.deepEqual(errors,[]);
+  console.log(`WebGL, ${halfAlpha} half-alpha pixels, player view, direct and interrupted moves, gestures, replay, portrait and fallback passed`);
+ }finally{await b.close()}
+})()
