@@ -1,6 +1,7 @@
 /tools/node_modules/
 /preview.html
 /fingerboard.svg
+/fingerboard-*.svg
 /fingerboard.midi
 /dvorak.pdf
 /dvorak.midi

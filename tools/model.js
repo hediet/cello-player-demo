@@ -1,7 +1,9 @@
 import * as T from 'three';
 import {MarchingCubes} from 'three/addons/objects/MarchingCubes.js';
 import * as solver from './rig.mjs';
+import * as performance from './performance.mjs';
 window.rigSolver=solver;
+window.performanceSolver=performance;
 
 const V=([x,y,z])=>new T.Vector3(x,-y,z);
 // Use one projection for the 3D scene, contact markers and Canvas fallback.
@@ -42,10 +44,10 @@ window.makeModel=function(canvas,context,point){
  renderer.shadowMap.enabled=true;
  renderer.shadowMap.type=T.PCFSoftShadowMap;
  const scene=new T.Scene();
- const material=(color,roughness=.5,metalness=0,map=null)=>new T.MeshStandardMaterial({color,roughness,metalness,map,side:T.DoubleSide});
+ const material=(color,roughness=.5,metalness=0,map=null)=>new T.MeshStandardMaterial({color,roughness,metalness,map});
  const light=new T.DirectionalLight(0xfff1db,2.1);
  light.castShadow=true;
- light.shadow.mapSize.set(512,512);
+ light.shadow.mapSize.set(256,256);
  light.shadow.normalBias=.72;light.shadow.bias=-.0006;
  scene.add(light,light.target,new T.HemisphereLight(0xfff3ec,0xb5c9e8,1.35));
  const rim=new T.DirectionalLight(0xd5e9ff,1.3);rim.position.set(2,2,-1);scene.add(rim);
@@ -71,19 +73,21 @@ window.makeModel=function(canvas,context,point){
  function mesh(geo,mat){
   const m=new T.Mesh(geo,mat);m.castShadow=m.receiveShadow=true;scene.add(m);return m;
  }
- const ball=new T.SphereGeometry(1,18,12);
+ const ball=new T.SphereGeometry(1,18,12),bead=new T.SphereGeometry(1,10,7);
  function oval(p,r,mat){
-  const m=mesh(ball,mat);m.scale.set(...r);m.position.copy(V(p));return m;
+  const m=mesh(Math.max(...r)>25?ball:bead,mat);m.scale.set(...r);m.position.copy(V(p));return m;
  }
  function stick(a,b,r,mat,r2=r){
-  const A=V(a),B=V(b),m=mesh(new T.CylinderGeometry(r2,r,A.distanceTo(B),16),mat);
+  const A=V(a),B=V(b),m=mesh(new T.CylinderGeometry(r2,r,A.distanceTo(B),r>12?16:9),mat);
   m.position.lerpVectors(A,B,.5);m.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),B.sub(A).normalize());return m;
  }
  function curve(points,r,mat,closed=false){
   const path=new T.CatmullRomCurve3(points.map(V),closed);
-  return mesh(new T.TubeGeometry(path,Math.max(32,points.length),r,6,closed),mat);
+  return mesh(new T.TubeGeometry(path,Math.max(32,points.length),r,4,closed),mat);
  }
  function grid(nx,ny,fn,mat){
+  // Only the open surfaces need back faces, not the hand or the strings.
+  mat.side=T.DoubleSide;
   const xyz=[],uv=[],idx=[];
   for(let j=0;j<=ny;j++)for(let i=0;i<=nx;i++){
    const [x,y,z,u=i/nx,v=j/ny]=fn(i/nx,j/ny);
@@ -124,10 +128,10 @@ window.makeModel=function(canvas,context,point){
  spruce.alphaMap=new T.CanvasTexture(mask);spruce.alphaTest=.5;
  // Sample the same spline knots on the plates, ribs and trim. This keeps
  // the corners aligned without drawing hundreds of thousands of triangles per note.
- const steps=(edge.length-1)*6;
- grid(steps,28,(t,u)=>plate(t,u),spruce);
- grid(steps,12,(t,u)=>plate(t,u,true),amber);
- grid(steps,4,(t,u)=>{const p=plate(t,u);p[2]-=18;return p},hole);
+ const steps=(edge.length-1)*3;
+ grid(steps,14,(t,u)=>plate(t,u),spruce);
+ grid(steps,6,(t,u)=>plate(t,u,true),amber);
+ grid(steps,2,(t,u)=>{const p=plate(t,u);p[2]-=18;return p},hole);
  grid(2*steps,1,(t,k)=>shell(t,1,-99-k*119),dark);
  for(const [k,z,r,m] of [[1,-100,2.8,amber],[1,-218,2.8,amber],[.976,-98.1,1.5,dark],[.976,-97.3,.6,maple]]){
   curve(Array.from({length:2*steps},(_,i)=>shell(i/(2*steps),k,z)),r,m,true);
@@ -154,7 +158,7 @@ window.makeModel=function(canvas,context,point){
  }
  for(let i=0;i<5;i++)oval([0,-116+i*2,-24-i*3],[24-i*2,24-i*3,11],i%2?dark:amber);
  for(const side of [-1,1])oval([side*23,-116,-23],[5,9,9],amber);
- const board=(u,v)=>[(u-.5)*(32+33*v),v*580,2.8-(u-.5)**2*(19+23*v)];
+ const {board}=solver;
  grid(48,12,board,ebony);
  for(const u of [0,1])grid(1,10,(w,v)=>{let p=board(u,v);p[2]-=w*10;return p},black);
  grid(32,1,(u,v)=>{let p=board(u,1);p[2]-=v*10;return p},black);
@@ -168,7 +172,7 @@ window.makeModel=function(canvas,context,point){
   oval(c,[4,6,4],black);oval([c[0],807,-7],[3,3,3],brass);
  }
  const skin=material(0xcd8262,.59);
- const N=56,extent=96,unit=2*extent/N;
+ const N=44,extent=96,unit=2*extent/N;
  const hand=new MarchingCubes(N,skin,false,false,30000);
  hand.isolation=0;hand.scale.setScalar(extent);hand.frustumCulled=false;
  hand.castShadow=hand.receiveShadow=true;scene.add(hand);
@@ -188,7 +192,7 @@ window.makeModel=function(canvas,context,point){
  // Each digit has its own continuous skin. Round the outside of a bend around
  // the joint and meet the two inner surfaces on the angle bisector.
  function digitMesh(radii){
-  const sides=24,bend=4,cap=6,rows=2+2*(bend+1)+cap;
+  const sides=16,bend=3,cap=5,rows=2+2*(bend+1)+cap;
   const geo=new T.BufferGeometry(),indices=[];
   const attribute=(name,n)=>{
    const a=new T.BufferAttribute(new Float32Array(rows*(sides+1)*n),n).setUsage(T.DynamicDrawUsage);
@@ -199,7 +203,7 @@ window.makeModel=function(canvas,context,point){
    const a=k*(sides+1)+j,b=a+sides+1;indices.push(a,b,a+1,a+1,b,b+1);
   }
   geo.setIndex(indices);
-  const mat=material(0xffffff,.56,0,nail);mat.side=T.FrontSide;
+  const mat=material(0xffffff,.56,0,nail);
   const m=mesh(geo,mat),front=new T.Mesh(geo,depth);
   front.frustumCulled=m.frustumCulled=false;
   front.renderOrder=1;m.renderOrder=2;m.add(front);

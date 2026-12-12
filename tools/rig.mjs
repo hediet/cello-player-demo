@@ -19,7 +19,8 @@ const thumbMin=[-1,-1,-1,-2,-.15,-.18],thumbMax=[.7,.85,.85,2,1.05,1.34];
 export const tuning=[36,43,50,57];
 export const distance=semitones=>690*(1-2**(-semitones/12));
 export const point=(s,d)=>[(s-1.5)*(7.7+d*.011),d,4-Math.abs(s-1.5)**2*(1.1+d*.0023)];
-export const contact=n=>point(n.s,distance(n.p-tuning[n.s]));
+export const board=(u,v)=>[(u-.5)*(32+33*v),v*580,2.8-(u-.5)**2*(19+23*v)];
+export const contact=n=>point(n.s,n.mm??distance(n.p-tuning[n.s]));
 export const digit=f=>f==='T'?4:Number(f)-1;
 export const matches=(a,b)=>a.f===b.f&&a.s===b.s&&a.p===b.p;
 export function neckGap([x,y,z]){
@@ -35,9 +36,12 @@ function rotate([x,y,z],a,b,c){
  return [x*Math.cos(c)-y*Math.sin(c),x*Math.sin(c)+y*Math.cos(c),z];
 }
 // Intersection of two bone-length spheres; swivel selects a point on the elbow circle.
+function hingeAxes(a,b,hint){
+ const dir=unit(sub(b,a)),u=unit(sub(hint,mul(dir,dot(dir,hint))));
+ return [dir,u,cross(dir,u)];
+}
 function hinge(a,b,l,r,hint,swivel){
- const dir=unit(sub(b,a)),d=clamp(length(sub(b,a)),Math.abs(l-r)+.001,l+r-.001);
- const u=unit(sub(hint,mul(dir,dot(dir,hint)))),v=cross(dir,u);
+ const [dir,u,v]=hingeAxes(a,b,hint),d=clamp(length(sub(b,a)),Math.abs(l-r)+.001,l+r-.001);
  const along=(d*d+l*l-r*r)/(2*d),height=Math.sqrt(Math.max(0,l*l-along*along));
  return add(add(a,mul(dir,along)),add(mul(u,height*Math.cos(swivel)),mul(v,height*Math.sin(swivel))));
 }
@@ -123,19 +127,22 @@ export function moments(rig){
  return [shoulder,elbow,wrist].map((joint,i)=>length(loads.slice(i).reduce((m,[p,mass])=>
   add(m,mul(cross(sub(p,joint),gravity),mass*.001)),[0,0,0])));
 }
-export function setup(contacts,middle,focus,step){
+export function setup(contacts,middle,focus,step,keepNeck=false){
  const targets=Array.from({length:5},()=>[]);
  for(const {f,p} of contacts)targets[digit(f)].push(p);
- const high=middle>262||!!targets[4].length;
- const thumbGoal=targets[4].length?add(targets[4][0],[0,0,radius[4]]):high?[21,middle-53,12]:[9,Math.min(230,middle-11),-49-middle*.03];
- const q=[focus[0]+56,middle,high?42:33,.05,high?.04:.24,high?-.14:.24,high?-.38:.15];
+ const stopped=targets[4].length>0,high=stopped||(middle>262&&!keepNeck);
+ const thumbGoal=stopped?add(targets[4][0],[0,0,radius[4]]):high?[21,middle-53,12]:[9,Math.min(230,middle-11),-49-middle*.03];
+ // Oppose the thumb from the nut side before closing the index over it.
+ const q=stopped?[focus[0]+43,middle,54,-.33,.27,-.36,-.5]:
+  [focus[0]+56,middle,high?42:33,.05,high?.04:.24,high?-.14:.24,high?-.38:.15];
  const min=[-12,middle-55,8,-.7,-.6,-.95,-1.25],max=[113,middle+55,80,.7,1.04,1,1.1];
  for(let i=0;i<4;i++){
   const wide=targets[i].length===2;
   q.push((i-1.5)*(step-18)*.016,wide?.25:.04,wide?.18:1.04,wide?-.37:.54);
   min.push(...fingerMin(i));max.push(...fingerMax(i));
  }
- q.push(-.8,-.38,-.5,high?.3:-.3,.53,.28);
+ if(stopped)q.push(-.93,-.28,-.2,.85,.37,.22);
+ else q.push(-.8,-.38,-.5,high?.3:-.3,.53,.28);
  min.push(...thumbMin);max.push(...thumbMax);
  return {q,min,max,targets,high,thumbGoal};
 }
@@ -150,7 +157,7 @@ export function evaluate(q,problem){
   for(let j=0;j<goal.length;j++){
    const desired=add(goal[j],[0,0,radius[i]]);
    const pad=j?add(tip,mul(unit(sub(dip,tip)),length(sub(goal[1],goal[0])))):tip;
-   errors.push(pull(pad,desired,goal.length===2?5.25:2.5));
+   errors.push(pull(pad,desired,goal.length===2?9:2.5));
   }
   // Ligament-like spring preferences, not anatomical force estimates.
   r.push(q[k]*4,(q[k+1]-.12)*2,(q[k+2]-.95)*2,(q[k+3]-.58*q[k+2])*2);
@@ -254,9 +261,9 @@ export function decodePlan(events,encoded){
 }
 export function movement(a,b){
  const rest=a!==b&&b.rest;
- const common=rest?[]:a.stops.filter(n=>b.stops.some(m=>matches(n,m)));
- const leaving=a.stops.filter(n=>!common.includes(n));
- const arriving=b.stops.filter(n=>!common.some(m=>matches(n,m)));
+ const common=b.stops.filter(n=>a.stops.some(m=>matches(n,m)));
+ const leaving=a.stops.filter(n=>!common.some(m=>matches(n,m)));
+ const arriving=b.stops.filter(n=>!common.includes(n));
  const shift=b.frame-a.frame,turn=a.rig.thumb[3][2]*b.rig.thumb[3][2]<0;
  const slides=!rest&&!turn?leaving.filter(n=>arriving.some(m=>m.s===n.s&&n.f===m.f)):[];
  const guide=shift&&!turn&&!rest&&!slides.length&&leaving.find(n=>n.f!=='T'&&leaving.filter(p=>p.f===n.f).length===1&&
@@ -352,25 +359,85 @@ function rollPad(q,i,roll,start,end,t,u){
  const p=at(chainFor(q,i),h);
  for(let j=0;j<3;j++)q[j]+=from[j]+(to[j]-from[j])*t-p[j];
 }
+const between=(a,b,t)=>a.map((v,i)=>v+(b[i]-v)*t);
+const tip=(rig,i)=>(i===4?rig.thumb:rig.fingers[i])[3];
+
+// The palm travels farther than the planted pad. Roll it about the forearm,
+// bend the finger joints back onto the string and let the elbow follow.
+export function rock(pose,note,cents){
+ const stop=contact(note),dy=(690-stop[1])*(1-2**(-cents/1200));
+ const q=pose.q.slice(),base=pose.rig;
+ const active=digit(note.f),joint=8+4*active;
+ q[3]=clamp(q[3]+dy*.006,-.7,.7);
+ q[5]=clamp(q[5]+dy*.004,-.95,1);
+ q[joint]=clamp(q[joint]-dy*.003,fingerMin(active)[1],fingerMax(active)[1]);
+ // Pivot about the sounding pad, including at a flexion limit where a
+ // fingertip-only inverse solve could no longer reach the string.
+ const target=add(tip(base,active),sub(point(note.s,stop[1]+dy),stop));
+ const offset=sub(target,chainFor(q,active)[3]);
+ for(let j=0;j<3;j++)q[j]+=offset[j];
+ // Of the possible elbow positions on the hinge circle take the nearest
+ // to the resting elbow, rather than shaking the upper arm with the wrist.
+ const [,u,v]=hingeAxes(shoulder,world(q,[82,0,-7]),[1,.38,0]);
+ const arm=sub(base.elbow,shoulder);
+ q[6]=clamp(Math.atan2(dot(arm,v),dot(arm,u)),-1.25,1.1);
+ if(base.thumb[3][2]<0)alignPad(q,4,add(base.thumb[3],[Math.abs(dy)*.14,dy*.34,0]),32);
+ const moving=pose.stops.map(n=>{
+  const i=digit(n.f),p=contact(n),mm=p[1]+dy;
+  if(i!==active)alignPad(q,i,add(tip(base,i),sub(point(n.s,mm),p)),32);
+  return {...n,mm};
+ });
+ const rig=skeleton(q);
+ separateDigits(q,rig,{common:[note],leaving:pose.held,arriving:[]});
+ return {q,rig,frame:pose.frame,moving};
+}
 export function transition(start,end,u,move=movement(start,end)){
  if(u<=0||start===end)return start;
  if(u>=1||move.still)return end;
- const {common,guide,lower,shift,slides,turn,roll,rest}=move;
- const t=shift?ease(u,.13,.87):ease(u);
- const q=start.q.map((v,i)=>v+(end.q[i]-v)*t);
+ const {common,guide,lower,shift,slides,turn,roll,rest,glide}=move;
+ const moving=[],travel=glide?.(u);
+ const handoff=glide&&guide;
+ const transfer=handoff?ease(u,.80,.918):0;
+ let t=shift&&!turn?ease(u,.06,.94):ease(u);
+ if(handoff){
+  // The departing finger carries the pitch until the lower finger takes over.
+  const span=contact(move.arriving[0])[1]-contact(guide)[1];
+  const reach=tip(end.rig,digit(guide.f))[1]-contact(guide)[1];
+  t=(travel*span+transfer*(reach-span))/reach;
+ }else if(glide)t=slides.length===1?.55*ease(u)+.45*travel:travel;
+ const q=between(start.q,end.q,t);
  q[6]=start.q[6]+(end.q[6]-start.q[6])*ease(u,0,.85);
  const lift=4*t*(1-t);
- if(shift&&!common.length&&(turn||start.rig.thumb[3][2]>0))q[2]+=lift*4;
+ if(shift&&!common.length&&!glide&&(turn||start.rig.thumb[3][2]>0))q[2]+=lift*4;
  if(turn)q[0]+=lift*32;
  if(roll)rollPad(q,digit(roll.f),roll,start,end,t,u);
  for(let i=0;i<5;i++){
   const old=start.stops.find(n=>digit(n.f)===i),next=end.stops.find(n=>digit(n.f)===i);
   const keep=common.some(n=>digit(n.f)===i);
   if((!old&&!next)||(roll&&digit(roll.f)===i)||(i===4&&!keep&&!slides.includes(old)))continue;
-  const a=(i===4?start.rig.thumb:start.rig.fingers[i])[3];
-  const b=(i===4?end.rig.thumb:end.rig.fingers[i])[3];
-  const p=a.map((v,j)=>v+(b[j]-v)*t);
-  if(keep){alignPad(q,i,p,32);continue}
+  const a=tip(start.rig,i),b=tip(end.rig,i);
+  const p=between(a,b,t);
+  if(glide&&slides.includes(old)){
+   const target=between(a,b,travel);
+   alignPad(q,i,target,32);
+   moving.push({...next,mm:target[1]});
+   continue;
+  }
+  if(handoff&&(old===guide||next===move.arriving[0])){
+   const dest=contact(move.arriving[0]);
+   const stop=between(contact(guide),dest,travel);
+   const anchor=add(stop,[0,0,radius[i]]);
+   const offset=old?sub(b,add(dest,[0,0,radius[i]])):sub(a,add(contact(guide),[0,0,radius[i]]));
+   alignPad(q,i,add(anchor,mul(offset,old?transfer:1-transfer)),32);
+   moving.push({...old||next,mm:stop[1]});
+   continue;
+  }
+  if(keep){
+   alignPad(q,i,p,32);
+   // A tap can interrupt vibrato with this same stop several mm off center.
+   if(contact(old)[1]!==contact(next)[1])moving.push({...next,mm:p[1]});
+   continue;
+  }
   const air=ease(u,0,.27)*(1-ease(u,.73,1));
   const free=!turn&&[start,end].every(s=>s.stops.filter(n=>digit(n.f)===i).length<=1);
   if(old&&next){
@@ -421,19 +488,30 @@ export function transition(start,end,u,move=movement(start,end)){
    rig=skeleton(q);
   }
  }
- return {q,rig,frame:start.frame+shift*t};
+ return {q,rig,frame:start.frame+shift*t,moving};
 }
 
-export function padGap(rig,n){
+function padCenter(rig,n){
  const i=digit(n.f),chain=i===4?rig.thumb:rig.fingers[i];
  const delta=sub(add(contact(n),[0,0,radius[i]]),chain[3]);
  const axis=sub(chain[2],chain[3]);
  const h=i===4?0:clamp(dot(delta,axis)/dot(axis,axis),0,1);
- return length(sub(delta,mul(axis,h)));
+ return add(chain[3],mul(axis,h));
 }
-export function contactsAt(rig,move,sounding){
+export function padGap(rig,n){
+ return length(sub(add(contact(n),[0,0,radius[digit(n.f)]]),padCenter(rig,n)));
+}
+export function frequency(rig,n){
+ const mm=n.f==='0'?0:padCenter(rig,n)[1];
+ return 440*2**((tuning[n.s]-69)/12)*690/(690-mm);
+}
+export function contactsAt(rig,move,sounding,moving=[]){
  const opacity={'1':.5,'2':.5,'3':.5,'4':.5,T:.5},down=[];
- for(const n of [...move.common,...move.leaving,...move.arriving]){
+ const fixed=[...move.common,...move.leaving,...move.arriving];
+ const stops=moving.length?fixed.filter(n=>!moving.some(m=>m.f===n.f)).concat(moving):fixed;
+ for(const stop of stops){
+  const current=moving.includes(stop)&&sounding.find(n=>n.s===stop.s&&n.f===stop.f);
+  const n=current?{...current,mm:stop.mm}:stop;
   const gap=padGap(rig,n);
   if(gap<=1.1)down.push(n);
   const pressed=sounding.some(m=>matches(n,m))?1:.75;

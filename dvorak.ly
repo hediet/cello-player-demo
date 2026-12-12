@@ -1,13 +1,13 @@
 \version "2.24.3"
 \language "english"
 
-% Solo part, p. 4 only. Simrock, Berlin, 1896, plate 10540.
-% The explicit string numbers are read by the hand model: \1 = A, \2 = D.
-% Numbered \finger marks are from the part; the other digits are suggestions.
+% Solo part, pp. 4-5. Simrock, Berlin, 1896, plate 10540. Second printing
+% at the descent to 12; main double-stop line rather than the ossia.
+% Strings: \1 = A, \2 = D, \3 = G. \finger and \thumb are printed marks.
 #(set-global-staff-size 16.5)
 \header {
   title = \markup \fontsize #-1 "Cello Concerto in B minor, Op. 104"
-  subtitle = \markup \normal-text \small "I. Allegro   ·   Solo violoncello   ·   mm. 223–255"
+  subtitle = \markup \normal-text \small "I. Allegro   ·   Solo violoncello   ·   mm. 223–267"
   composer = "Antonín Dvořák"
   tagline = ##f
 }
@@ -19,13 +19,15 @@
   top-margin = 8\mm
   bottom-margin = 9\mm
   indent = 0
-  page-count = #1
-  ragged-right = ##t
+  page-count = #2
+  ragged-right = ##f
+  ragged-last = ##f
   ragged-last-bottom = ##f
   system-system-spacing = #'((basic-distance . 17) (minimum-distance . 12)
                              (padding . 2) (stretchability . 8))
 }
 
+edThumb = \thumb
 solo = {
   \override Fingering.direction = #UP
   \omit StringNumber
@@ -162,7 +164,79 @@ solo = {
   a'16-1\2(\< bf'16-2\2) g''16-3\1( bf'16-2\2)
   a'16-1\2( bf'16-2\2) g''16-3\1( bf'16-2\2)
   a'16-1\2( bf'16-2\2) g''16-3\1( bf'16-2\2\!) |
+  \pageBreak
   \barNumberCheck #256
+  gss'16-\thumb\2\ff( as'16-\finger "1"\2) gs''!16-\finger "3"\1( as'16-1\2)
+  gss'16-\edThumb\2( as'16-1\2) gs''16-3\1( as'16-1\2)
+  gss'16-\edThumb\2( as'16-1\2) gs''16-3\1( as'16-1\2)
+  gss'16-\edThumb\2( as'16-1\2 gs''16-3\1 as'16-1\2) |
+  \barNumberCheck #257
+  as'16-\finger "1"\2\downbow( fs''16-\finger "2"\1 gs''!16-3\1 fs''16-2\1)
+  as'16-\finger "1"\2( fs''16-2\1 gs''16-3\1 fs''16-2\1)
+  gs'16-1\2( e''16-2\1 fs''16-3\1 e''16-2\1)
+  fs'16-1\2( ds''16-2\1 e''16-3\1 ds''16-2\1) |
+  \break
+  \barNumberCheck #258
+  e'16-1\2( cs''16-2\1 ds''16-3\1 cs''16-2\1)
+  ds'16-1\2( b'16-2\1 cs''16-3\1 b'16-2\1)
+  \clef tenor
+  cs'16-1\2( as'16-2\1 b'16-3\1 as'16-2\1)
+  b16-1\2( gs'16-2\1 as'16-3\1 gs'16-2\1) |
+  \clef bass
+  \barNumberCheck #259
+  as16-\finger "1"\2( fs'16-\finger "2"\1 gs'16-4\1 fs'16-2\1)
+  as16-1\2( fs'16-2\1 gs'16-4\1 fs'16-2\1)
+  gs16-1\2( e'16-2\1 fs'16-4\1 e'16-2\1)
+  fs16-1\2( ds'16-\finger "3"\1 e'16-4\1 ds'16-3\1) |
+  \break
+  \barNumberCheck #260
+  e16-1\2( cs'16-2\1 ds'16-4\1 cs'16-2\1)
+  ds16-\finger "1"\3( b16-\finger "2"\2 cs'16-4\2 b16-2\2)
+  cs16-\finger "1"\3( as16-\finger "3"\2 b16-4\2 as16-3\2)
+  b,16-1\3( gs16-2\2 as16-4\2 gs16-2\2) |
+  \barNumberCheck #261
+  \mark #12
+  \set fingeringOrientations = #'(down up)
+  r8 <as,-1\3 fs-\finger "2"\2>16-.\upbow\mf <as,-1\3 fs-2\2>16(
+  <b,-2\3 g-3\2>16) <b,-2\3 g-3\2>16( <as,-1\3 fs-2\2>16) <as,-1\3 fs-2\2>16(
+  <d-\finger "2"\3 b-\finger "4"\2>16) <d-2\3 b-4\2>16( <cs-1\3 as-3\2>16) <cs-1\3 as-3\2>16(
+  <es-\finger "1"\2 d'-\finger "3"\1>16) <es-1\2 d'-3\1>16-. <fs-2\2 cs'-2\1>16-. <fs-2\2 cs'-2\1>16-. |
+  \break
+  \barNumberCheck #262
+  r8 <fs-2\3 as-\thumb\2>16 <fs-2\3 as-\edThumb\2>16(
+  <b-3\3 d'-\thumb\2>16)_\markup \italic "cresc." <b-3\3 d'-\edThumb\2>16( <as-3\3 cs'-\thumb\2>16) <as-3\3 cs'-\edThumb\2>16(
+  \clef treble
+  <b-\thumb\2 g'-\finger "1"\1>16) <b-\edThumb\2 g'-1\1>16( <as-\thumb\2 fs'-\finger "1"\1>16) <as-\edThumb\2 fs'-1\1>16(
+  <d'-\thumb\2 b'-\finger "1"\1>16) <d'-\edThumb\2 b'-1\1>16( <cs'-\thumb\2 as'-\finger "1"\1>16) <cs'-\edThumb\2 as'-1\1>16 |
+  \barNumberCheck #263
+  r8 <cs'-\thumb\2 as'-\finger "1"\1>16-.\< <cs'-\edThumb\2 as'-1\1>16(
+  <b'-\finger "2"\2 d''-\thumb\1>16) <b'-2\2 d''-\edThumb\1>16( <as'-\finger "2"\2 cs''-\thumb\1>16) <as'-2\2 cs''-\edThumb\1>16-.
+  r8 <cs'-\finger "1"\2 as'-\finger "2"\1>16-.^\markup \small "II" <cs'-1\2 as'-2\1>16(
+  <b'-2\2 d''-\edThumb\1>16\!) <b'-2\2 d''-\edThumb\1>16( <as'-2\2 cs''-\edThumb\1>16) <as'-2\2 cs''-\edThumb\1>16( |
+  \break
+  \barNumberCheck #264
+  <g'-\finger "1"\2 g''-\finger "4"\1>16)\ff <g'-1\2 g''-4\1>16( <fs'-\thumb\2 fs''-\finger "3"\1>16) <fs'-\edThumb\2 fs''-3\1>16(
+  <g'-1\2 g''-4\1>16) <g'-1\2 g''-4\1>16( <fs'-\edThumb\2 fs''-3\1>16) <fs'-\edThumb\2 fs''-3\1>16(
+  <g'-1\2 g''-4\1>16) <g'-1\2 g''-4\1>16( <fs'-\edThumb\2 fs''-3\1>16) <fs'-\edThumb\2 fs''-3\1>16(
+  <g'-1\2 g''-4\1>16) <g'-1\2 g''-4\1>16( <fs'-\edThumb\2 fs''-3\1>16) <fs'-\edThumb\2 fs''-3\1>16( |
+  \barNumberCheck #265
+  <g'-1\2 g''-4\1>16) <g'-\finger "1"\2 g''-\finger "4"\1>16( <fs'-\thumb\2 fs''-\finger "3"\1>16) <fs'-\edThumb\2 fs''-3\1>16(
+  <e'-\thumb\2 e''-\finger "3"\1>16) <e'-\edThumb\2 e''-3\1>16( <cs'-\edThumb\2 cs''-3\1>16) <cs'-\edThumb\2 cs''-3\1>16(
+  \clef tenor
+  <as-\edThumb\2 as'-3\1>16) <as-\edThumb\2 as'-3\1>16( <fs-\edThumb\2 fs'-3\1>16) <fs-\edThumb\2 fs'-3\1>16(
+  <e-\edThumb\2 e'-3\1>16) <e-\edThumb\2 e'-3\1>16( <d-0\2 d'-4\1>16) <d-0\2 d'-4\1>16-. |
+  \break
+  \barNumberCheck #266
+  <e-2\2 as-1\1>4\upbow
+  \override TupletBracket.direction = #DOWN
+  \override TupletBracket.padding = #2.6
+  \tuplet 6/4 { <e-\edThumb\2 e'-3\1>16\downbow(\< <es-\edThumb\2 es'-3\1>16 <fs-\edThumb\2 fs'-3\1>16 <g!-\edThumb\2 g'!-3\1>16 <gs-\edThumb\2 gs'-3\1>16 <a!-\edThumb\2 a'!-3\1>16 }
+  \clef treble
+  \tuplet 6/4 { <as-\edThumb\2 as'-3\1>16 <b-\edThumb\2 b'-3\1>16 <bs-\edThumb\2 bs'-3\1>16 <cs'-\edThumb\2 cs''-3\1>16 <d'!-\edThumb\2 d''!-3\1>16 <ds'-\edThumb\2 ds''-3\1>16 }
+  \tuplet 7/4 { <e'!-\edThumb\2 e''!-3\1>16 <es'-\edThumb\2 es''-3\1>16 <fs'-\edThumb\2 fs''-3\1>16 <g'!-\edThumb\2 g''!-3\1>16 <gs'-\edThumb\2 gs''-3\1>16 <a'!-\edThumb\2 a''!-3\1>16 <as'-\edThumb\2 as''-3\1>16 } |
+  \barNumberCheck #267
+  <b'-\edThumb\2 b''-3\1>4)\ff r4 r2 |
+  \barNumberCheck #268
 }
 
 \score {
@@ -173,6 +247,7 @@ solo = {
       \override Score.SpacingSpanner.spacing-increment = #2.1
       \voiceOne r1^\markup \bold "14" |
       \solo
+      \compressMMRests { R1*3 }
     }
     \new CueVoice {
       \voiceTwo \cueClef "treble" \stemUp

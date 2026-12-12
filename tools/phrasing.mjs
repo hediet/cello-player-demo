@@ -1,4 +1,4 @@
-import {contact,digit,distance,matches,setup,solve,tuning} from './rig.mjs';
+import {contact,digit,distance,fingerGaps,matches,setup,solve,tuning} from './rig.mjs';
 
 const mean=values=>values.reduce((a,b)=>a+b,0)/values.length;
 const stopped=e=>e.notes.filter(n=>n.f!=='0');
@@ -27,7 +27,7 @@ function frames(events){
   const last=rows.at(-1);
   if(last&&!event.rest&&last.end===i-1&&same(notes,last.notes)){last.end=i;continue}
   const options=[];
-  for(let frame=1;frame<=21;frame++){
+  for(let frame=1;frame<=23;frame++){
    let cost=0,prior=null;
    if(last){
     cost=Infinity;
@@ -97,16 +97,18 @@ export function planScore(events){
    const all=[...written,...held];
    const near=all.length?all:stopped(events.slice(i+1).find(v=>stopped(v).length)||e);
    const x=near.length?mean(near.map(n=>contact(n)[0])):0;
-   const problem=setup(all.map(n=>({f:n.f,p:contact(n)})),center,[x,center,0],step);
+   // Don't flip the thumb twice for a brief reach back up the lower strings.
+   const keepNeck=e.rapid&&!e.rest&&frame<=8&&last?.rig.thumb[3][2]<0;
+   const problem=setup(all.map(n=>({f:n.f,p:contact(n)})),center,[x,center,0],step,keepNeck);
    problem.frame={center,previous:stable?last.rig:null,hover:[]};
    for(const [f,n] of hover)if(f!=='T'&&!all.some(p=>p.f===f)){
     const [x,y,z]=contact(n);
     problem.frame.hover.push({i:digit(f),p:[x,y,z+19]});
    }
-   return solve(problem);
+   return solve(problem,barre||problem.targets[4].length?50:23);
   };
   let pose=fit();
-  while(held.length&&pose.error>.8){
+  while(held.length&&(pose.error>.8||fingerGaps(pose.rig).some(h=>h.gap<.05))){
    held.pop();
    pose=fit();
   }
