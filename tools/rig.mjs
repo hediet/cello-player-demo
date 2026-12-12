@@ -431,12 +431,13 @@ export function padGap(rig,n){
  const h=i===4?0:clamp(dot(delta,axis)/dot(axis,axis),0,1);
  return length(sub(delta,mul(axis,h)));
 }
-export function contactsAt(rig,move){
+export function contactsAt(rig,move,sounding){
  const opacity={'1':.5,'2':.5,'3':.5,'4':.5,T:.5},down=[];
  for(const n of [...move.common,...move.leaving,...move.arriving]){
   const gap=padGap(rig,n);
   if(gap<=1.1)down.push(n);
-  opacity[n.f]=Math.max(opacity[n.f],1-.5*ease(gap,1.1,4));
+  const pressed=sounding.some(m=>matches(n,m))?1:.75;
+  opacity[n.f]=Math.max(opacity[n.f],pressed-(pressed-.5)*ease(gap,1.1,4));
  }
  return {down,opacity};
 }

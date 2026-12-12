@@ -84,19 +84,20 @@ const {chromium}=require('playwright-core'),assert=require('node:assert/strict')
   assert(await page.evaluate(()=>at===0&&from===plan[44]&&pose===plan[0]));
   await button('Player view').tap();
   await button('Reset view').tap();
-  const halfAlpha=await page.evaluate(()=>{
+  const fingerPixels=alpha=>page.evaluate(alpha=>{
    draw();
    const image=document.createElement('canvas');
    image.width=surface.width;image.height=surface.height;
    const g=image.getContext('2d');
    g.drawImage(surface,0,0);
    const {data}=g.getImageData(0,0,image.width,image.height);
-   let count=0;
+   const pixels=[];
    for(let i=3;i<data.length;i+=4){
-    if(Math.abs(data[i]-128)<=1&&[-8,8,-8*image.width,8*image.width].every(d=>Math.abs(data[i+d]-128)<=1))count++;
+    if(Math.abs(data[i]-alpha)<=1&&[-8,8,-8*image.width,8*image.width].every(d=>Math.abs(data[i+d]-alpha)<=1))pixels.push(i);
    }
-   return count;
-  });
+   return pixels;
+  },alpha);
+  const halfAlpha=(await fingerPixels(128)).length;
   assert(halfAlpha>100,`expected translucent finger interiors, got ${halfAlpha} pixels`);
   await button('Player view').tap();
   await next();await shot('low2');
@@ -159,12 +160,18 @@ const {chromium}=require('playwright-core'),assert=require('node:assert/strict')
   await note(46,'Bar 240 · B4 · Ring');
   assert.match(await page.locator('#support').textContent(),/1 on D · 2 on D/);
   await slider.fill('50');
-  assert(await page.evaluate(()=>markers.opacity[1]===1&&markers.opacity[2]===1&&markers.opacity[3]===.5));
+  assert(await page.evaluate(()=>markers.opacity[1]===.75&&markers.opacity[2]===.75&&markers.opacity[3]===.5));
   await slider.fill('100');
+  assert(await page.evaluate(()=>markers.opacity[2]===.75&&markers.opacity[3]===1));
+  const heldOnA=await fingerPixels(191);
   await page.locator('aside').screenshot({path:'held.png'});
   await next();
   assert(await slider.isDisabled());
-  assert(await page.evaluate(()=>at===47&&from.rig===to.rig&&markers.down.length===3));
+  assert(await page.evaluate(()=>at===47&&from.rig===to.rig&&markers.down.length===3&&
+   markers.opacity[2]===1&&markers.opacity[3]===.75),'bow crossing swaps emphasis without moving the hand');
+  const heldOnD=await fingerPixels(191);
+  assert(heldOnA.length&&heldOnD.length,'expected 75% opaque supporting fingers on both strings');
+  assert.notDeepEqual(heldOnA,heldOnD,'the rendered support must change even with cached hand geometry');
   assert.match(await page.locator('#gesture').textContent(),/Bow only · A → D/);
   await note(158,'Bar 247 · D♯4 · Index');
   assert.match(await page.locator('#target').textContent(),/sul D.*Printed fingering/);
@@ -208,7 +215,8 @@ const {chromium}=require('playwright-core'),assert=require('node:assert/strict')
   }),'seeking from high to low in the middle of a move frames the incoming finger');
   await timeline.fill('31870');
   assert(await page.evaluate(()=>at===23&&nodes[23][0].classList.contains('active')&&goal===24&&
-   progress>0&&progress<1&&markers.down.length===2&&!animation),'prepare E under the sounding grace note');
+   progress>0&&progress<1&&markers.down.length===2&&markers.opacity[4]===1&&markers.opacity[2]===.75&&!animation),
+   'prepare E without taking emphasis from the sounding grace note');
   await timeline.fill('31910');
   assert(await page.evaluate(()=>at===24&&pose===plan[24]&&audio.paused));
   await timeline.fill('68560');
@@ -241,7 +249,7 @@ const {chromium}=require('playwright-core'),assert=require('node:assert/strict')
   await page.waitForFunction(()=>audio.ended);await listen.waitFor();
   assert(await page.evaluate(()=>at===299&&pose===plan[299]&&timeline.value===timeline.max));
   await listen.tap();await pause.tap();await listen.waitFor();
-  assert(await page.evaluate(()=>at===0&&leadIn&&!svg.querySelector('.head.active')));
+  assert(await page.evaluate(()=>at===0&&leadIn&&markers.opacity[2]===.75&&!svg.querySelector('.head.active')));
 
   await page.emulateMedia({reducedMotion:'reduce'});
   await page.addInitScript(()=>{
@@ -255,7 +263,7 @@ const {chromium}=require('playwright-core'),assert=require('node:assert/strict')
   await note(45,'Bar 240 · D♯4 · Middle');
   await note(46,'Bar 240 · B4 · Ring');
   await slider.fill('50');
-  assert(await page.evaluate(()=>!model&&markers.opacity[1]===1&&markers.opacity[4]===.5));
+  assert(await page.evaluate(()=>!model&&markers.opacity[1]===.75&&markers.opacity[4]===.5));
   await shot('fallback');
   assert.deepEqual(errors,[]);
   console.log(`WebGL, ${halfAlpha} half-alpha pixels, player view, interrupted moves, gestures, replay, recording sync, seeking, speeds, portrait and fallback passed`);

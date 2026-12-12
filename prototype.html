@@ -6721,7 +6721,7 @@ c0 172 232 160 232 335c0 51 -18 103 -62 103c-31 0 -62 -13 -62 -41c0 -25 33 -39 3
 <p>The small opening notes are a cue. The solo enters on beat four of bar 223. The printed fingerings are preserved; the others are performance suggestions. The repeated sixteenth-note figures use 1–2–3–2, without stopping a note with the thumb.</p>
 <p>Play follows the recording from the selected note. Tap a note or rehearsal mark to jump there, or drag the recording timeline. The score follows the sounding note while the hand prepares the next stop. Change speed without changing pitch.</p>
 <p>With the recording paused, step in either direction or tap a note to move from the current hand position. Replay slows down just one move. Drag the slider below the hand to examine any instant. When only the bow crosses strings, the left hand stays still.</p>
-<p>Gold rings mark the written targets and fill at contact. Mint numbers mark fingers already down, including suggested supports. Fingers away from their stops are half transparent. Previous position adds dashed white rings at the start of the last move.</p>
+<p>Gold rings mark the written targets and fill at contact. Mint numbers mark fingers already down. The finger playing the highlighted note is fully opaque. Other fingers on the strings are 75% opaque, lifted fingers 50%. Previous position adds dashed white rings at the start of the last move.</p>
 <p>Positions, guides and supporting fingers are one possible interpretation, not a reconstruction of the soloist’s actual hand. A shift (Lagenwechsel) measures estimated palm travel along the fingerboard, not the distance between pitches. Note times are estimated from pitch and attack changes; quiet and repeated notes are less certain.</p>
 <p>Recording: Antonín Dvořák, Cello Concerto in B minor, Op. 104, I. Allegro · John Michel, cello (Wikimedia Commons, linked below the score). Excerpted, adjusted in level, faded, encoded as FLAC and synchronized to this score and hand model. The recording and synchronized audiovisual study are licensed under CC BY-SA 3.0 Unported.</p>
 <p id="moments"></p>
@@ -6740,6 +6740,7 @@ const audio=$('recording'),timeline=$('timeline'),{onsets,durationMs}=/*TIMING*/
 const strings=['C','G','D','A'],roman=['IV','III','II','I'],fingers={0:'Open',1:'Index',2:'Middle',3:'Ring',4:'Little',T:'Thumb'};
 const nodes=events.map(()=>[]),gold='#ffcb66',mint='#78e5d1';
 let at=0,goal=0,leadIn=false,following=false,audioFrame=0;
+const soundingNotes=()=>leadIn?[]:events[at].notes;
 let zoom=1,whole=false,player=true,yaw=0,tilt=0,scale=1,prior=false;
 for(const e of events)for(const n of e.notes)n.mm=contact(n)[1];
 function element(tag,attrs){
@@ -6915,7 +6916,7 @@ function transport(){
 }
 function seek(u){
  progress=u;pose=rigSolver.transition(from,to,u,action);
- markers=rigSolver.contactsAt(pose.rig,action);
+ markers=rigSolver.contactsAt(pose.rig,action,soundingNotes());
  if(from.opacity&&u<.2)for(const f of Object.keys(from.opacity)){
   markers.opacity[f]=from.opacity[f]+(markers.opacity[f]-from.opacity[f])*ease(u,0,.2);
  }
@@ -7047,7 +7048,7 @@ function draw(){
   lastEvent=-1;
  }
  ctx.clearRect(0,0,W,H);
- const ns=leadIn?[]:events[at].notes,targets=events[goal].notes,pressed=targets.filter(n=>n.mm);
+ const ns=soundingNotes(),targets=events[goal].notes,pressed=targets.filter(n=>n.mm);
  const {down,opacity}=markers;
  const eye=player&&!whole?[-65,-45,140]:null;
  const size=scale*(whole?Math.min(W/815,H/1320):eye?Math.min(W/234,H/220,(H-80)/165):Math.min(W/272,H/302));

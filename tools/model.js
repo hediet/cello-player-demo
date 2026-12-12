@@ -204,7 +204,7 @@ window.makeModel=function(canvas,context,point){
   front.frustumCulled=m.frustumCulled=false;
   front.renderOrder=1;m.renderOrder=2;m.add(front);
   const v=new T.Vector3(),n=new T.Vector3();
-  return (chain,handNormal,alpha)=>{
+  function shape(chain,handNormal){
    const p=chain.map(V),axes=p.slice(1).map((x,k)=>x.clone().sub(p[k]).normalize());
    const side=handNormal?V(handNormal).cross(axes[0]):axes[0].clone().cross(axes[1]);
    if(side.lengthSq()<1e-8)side.crossVectors(axes[1],axes[2]);
@@ -232,11 +232,14 @@ window.makeModel=function(canvas,context,point){
    }
    for(let j=0;j<=cap;j++)ring(p[3],tip,back[2],null,0,j*Math.PI/(2*cap));
    pos.needsUpdate=normal.needsUpdate=uv.needsUpdate=true;
+  }
+  function setOpacity(alpha){
    mat.opacity=alpha;front.visible=alpha<1;
    if(mat.transparent!==front.visible){
     mat.transparent=front.visible;mat.depthWrite=!mat.transparent;mat.needsUpdate=true;
    }
-  };
+  }
+  return {shape,setOpacity};
  }
  const digits=solver.radii.map(digitMesh);
  const cloth=material(0x223843,.87);
@@ -264,7 +267,7 @@ window.makeModel=function(canvas,context,point){
    hand.field[ix]=Math.max(old,val)+h*h/(4*blend);
   }
  }
- function pose({joints,opacity}){
+ function pose(joints){
   hand.reset();hand.field.fill(-30);
   const {wrist,fore,elbow,shoulder,fingers,thumb,normal}=joints;
   const origin=wrist.map((v,i)=>v*.35+fingers[1][0][i]*.65);
@@ -281,17 +284,19 @@ window.makeModel=function(canvas,context,point){
    segment(mid,local(wrist),14,17,6);
    const [base,joint]=solver.radii[i];
    segment(root,root.map((v,k)=>v+.38*(chain[1][k]-chain[0][k])),base+.7,.62*base+.38*joint-.25,4);
-   digits[i](chain,normal,opacity[i+1]);
+   digits[i].shape(chain,normal);
   }
   segment(local(wrist),local(thumb[0]),18,16,7);
-  digits[4](thumb,null,opacity.T);
+  digits[4].shape(thumb,null);
   hand.update();
   for(const attribute of Object.values(hand.geometry.attributes))attribute.addUpdateRange(0,hand.count*attribute.itemSize);
  }
  let previous=-1,lastPose;
  return {render(state){
-  const {at,W,H,ratio,center,camera,size,ns,whole}=state;
-  if(lastPose!==state.joints){pose(state);lastPose=state.joints}
+  const {at,W,H,ratio,center,camera,size,ns,whole,joints,opacity}=state;
+  if(lastPose!==joints){pose(joints);lastPose=joints}
+  // A bow crossing can change the sounding finger without moving any joints.
+  digits.forEach((d,i)=>d.setOpacity(opacity[i===4?'T':i+1]));
   if(previous!==at){
    previous=at;
    wires.forEach((wire,s)=>{

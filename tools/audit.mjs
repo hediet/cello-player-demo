@@ -8,7 +8,7 @@ const dist=(a,b)=>Math.hypot(...a.map((x,i)=>x-b[i]));
 const fingers=notes=>notes.map(n=>n.f).sort().join('');
 const moves=plan.map((p,i)=>movement(plan[i-1]||p,p));
 const sample=(i,u)=>transition(plan[i-1]||plan[i],plan[i],u,moves[i]);
-const down=(i,u)=>fingers(contactsAt(sample(i,u).rig,moves[i]).down);
+const down=(i,u)=>fingers(contactsAt(sample(i,u).rig,moves[i],events[i].notes).down);
 assert.equal(plan.length,300);
 assert.equal(events.flatMap(e=>e.notes).length,300);
 assert.deepEqual(events.flatMap((e,i)=>e.grace?[i]:[]),[23]);
@@ -88,9 +88,13 @@ function checkMove(i,j){
   for(const n of move.common)worstHold=Math.max(worstHold,padGap(cur,n));
   if(frame===0||frame===64){
    const expected=(frame?end:start).stops;
-   const {down,opacity}=contactsAt(cur,move);
+   const sounding=events[frame?j:i].notes;
+   const {down,opacity}=contactsAt(cur,move,sounding);
    assert(down.length===expected.length&&expected.every(n=>down.some(m=>matches(n,m))),where);
-   for(const [f,alpha] of Object.entries(opacity))assert.equal(alpha,expected.some(n=>n.f===f)?1:.5,`${where}, finger ${f}`);
+   for(const [f,alpha] of Object.entries(opacity)){
+    const wanted=sounding.some(n=>n.f===f) ? 1 : expected.some(n=>n.f===f) ? .75 : .5;
+    assert.equal(alpha,wanted,`${where}, finger ${f}`);
+   }
   }
   frames++;
  }

@@ -28,7 +28,9 @@ left to right. Toggle it for a front view. Drag to rotate, pinch to zoom,
 or choose Full cello.
 
 Gold rings fill at the written contacts. Mint numbers show fingers already
-down, white trails show guides and idle fingers are half transparent.
+down and white trails show guides. The finger playing the highlighted note
+is fully opaque, other fingers held down are 75% opaque and lifted fingers
+are 50% opaque. On a bow-only crossing the emphasis changes, not the pose.
 Try the 3-to-3 slide at the end of bar 230. In bar 240, step through the
 first two groups of four to see which fingers stay down across strings.
 Bar 247 stays on the D string and includes two finger substitutions.
@@ -108,6 +110,13 @@ It uses the previous posture and upcoming fingerings, retaining lower
 stops and useful contacts on the adjacent string between bow crossings.
 `tools/rig.mjs` solves poses in millimetres and radians, then reconstructs
 the joint chains and contact states at any instant during a move.
+The pose solver uses bounded, damped Gauss-Newton inverse kinematics.
+It adjusts 29 coordinates to fit the stops while keeping bones at fixed
+lengths and balancing reach, wrist bend, finger clearance, static gravity
+moments and continuity with the previous pose. It does not simulate forces
+over time. During a move, smaller fingertip corrections keep held notes
+in place as the hand shifts.
+
 The solver checks tapered finger segments against one another and corrects
 collisions during movement. `tools/model.js` renders separate finger meshes
 with rounded tips and nails mapped onto the skin. The audit checks 65
