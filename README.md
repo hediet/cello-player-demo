@@ -13,17 +13,53 @@ with the thumb.
 
 ## Exploring the score
 
-Tap a note or step in either direction to move from the displayed hand,
-even during a shift. Replay repeats only the last move, more slowly;
-the slider scrubs it. Identical fingerings stay still.
-Player view looks down the fingerboard toward the bridge. Toggle it for
-a front view. Drag to rotate, pinch to zoom, or choose Full cello.
+**Play** follows John Michel's recording from the selected note. From a
+fresh start there is a short lead-in before the solo. Tap a note or
+rehearsal mark to jump there, or seek with the timeline below the score.
+The speed buttons give half, three-quarter and full speed without changing
+pitch. The score marks the sounding note while the hand prepares the next
+stop. Pause freezes both, even in the middle of a shift.
+
+With the recording paused, tap a note or step in either direction to move
+from the displayed hand. **Replay** studies just that move more slowly;
+the slider under the hand scrubs it. Identical fingerings stay still.
+Player view looks from above the nut toward the bridge, with A-D-G-C from
+left to right. Toggle it for a front view. Drag to rotate, pinch to zoom,
+or choose Full cello.
 
 Gold rings fill at the written contacts. Mint numbers show fingers already
 down, white trails show guides and idle fingers are half transparent.
 Try the 3-to-3 slide at the end of bar 230. In bar 240, step through the
 first two groups of four to see which fingers stay down across strings.
 Bar 247 stays on the D string and includes two finger substitutions.
+
+## Recording and synchronization
+
+[John Michel, cello: Dvorak, Cello Concerto in B minor, Op. 104, I. Allegro](https://commons.wikimedia.org/wiki/File:JOHN_MICHEL_CELLO-DVORAK_CELLO_CONCERTO_IN_B_MINOR_1st.ogg)
+via Wikimedia Commons. The recording and the synchronized audiovisual
+study are licensed under [CC BY-SA 3.0 Unported](https://creativecommons.org/licenses/by-sa/3.0/).
+The viewer retains the separate Three.js MIT notice. The hand shows a
+suggested fingering, not a reconstruction of the soloist's movements.
+
+[The excerpt](./recording/michel.flac) is 10:16.000 to 12:04.640 of the
+source, with 4x gain and 55 ms / 50 ms fades at the cuts. Stereo FLAC
+preserves the decoded excerpt without another lossy encode and avoids
+MP3 frame offsets when seeking. The clip is embedded in the standalone
+viewer; playback does not contact a streaming service.
+
+[The timing map](./recording/onsets.json) gives milliseconds from the
+start of the clip, grouped by bar. It includes every solo notehead,
+including the grace note, but not the orchestral cue. The times were
+estimated by matching the score's pitches to harmonic energy measured
+every 5 ms, fitting variable note lengths through the runs, then checking
+pitch traces and changes in energy around ambiguous attacks. Quiet entries
+and repeated pitches are less certain. Animato starts at 1:07.915 and
+rehearsal 11 at 1:29.300.
+
+Every playback frame uses the audio element's current time to find the
+sounding note and sample the adjacent hand poses. Longer shifts start
+earlier; bow-only changes do not move the hand. Dropped frames do not
+queue moves or change the tempo. Only manual Replay uses a separate timer.
 
 ## Build and check
 
@@ -50,6 +86,8 @@ produces a temporary SVG with local edit links. The importer removes those
 links and updates the embedded score and events in `prototype.html`. It reads
 this page's absolute pitches, explicit durations, bar checks, fingers and
 string numbers (1 = A, 2 = D). It is not a general LilyPond parser.
+If the music changes, realign the timing map too. The build checks the
+number of onsets in each bar and their order through the end of the clip.
 
 Check the resulting `preview.html` in Chromium:
 
@@ -76,7 +114,7 @@ with rounded tips and nails mapped onto the skin. The audit checks 65
 instants per move in both directions, plus selected longer jumps, after
 encoding and decoding the plan.
 
-Supporting fingers, shifts and timing are study suggestions, not extra
+Supporting fingers, shifts and preparation times are study suggestions, not extra
 written instructions. Distances assume a 690 mm vibrating string. The
 generic adult model uses soft contact constraints. Its checks do not rule
 out every collision, establish playability or measure tissue stress.

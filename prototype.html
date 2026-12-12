@@ -24,7 +24,25 @@ aside{background:#10242a;color:#faf9ef;padding:20px;overflow:auto}aside small{co
 #hint{max-width:calc(100% - 128px)}
 #rigInfo{display:flex;align-items:center;gap:9px;font-size:12px;color:#cadee1;height:43px;flex:none}
 #fitWarn{color:#ffd383}
+#listenBar{margin:12px 22px 0;gap:12px}
+#listen{background:#16635e;color:white;width:86px;display:flex;justify-content:center;align-items:center;gap:8px}
+#listen::before{content:"";border:6px solid transparent;border-right:0;border-left:9px solid}
+#listen.playing::before{border:0;border-inline:3px solid;width:3px;height:12px}
+#timeline{min-width:0;flex:1;height:36px;accent-color:#16635e;cursor:pointer;margin:0}
+#clock{font-size:12px;font-variant-numeric:tabular-nums;white-space:nowrap}
+#length{color:#617271}
+#rates{gap:3px}
+#rates button{min-width:41px;padding-inline:7px}
+#audioError{margin:5px 22px;color:#a12d0a}
+footer{justify-content:space-between;flex-wrap:wrap;margin-top:6px}
+footer a{color:#16635e;text-underline-offset:2px}
+#live{display:none;flex:1;font-size:13px;color:#cadee1}
+#live b{color:#ffcf7d;margin-right:10px}
+#transport.listening #live{display:block}
+#transport.listening :is(#scrub,#replay){display:none}
 @media(max-width:860px){#contacts{height:73px}#note{height:53px}#transport{height:45px}#pitch span{font-size:15px}}
+@media(max-width:860px){#listenBar{margin:5px 0 0;gap:7px}footer{display:flex;padding:0;margin-top:2px}}
+@media(max-width:540px){#length,#tip,#hint span{display:none}#rates button{min-width:35px;padding-inline:5px}#listen{width:70px;padding-inline:4px}#listenBar{gap:5px}}
 </style>
 <main>
 <section>
@@ -6674,27 +6692,41 @@ c0 172 232 160 232 335c0 51 -18 103 -62 103c-31 0 -62 -13 -62 -41c0 -25 33 -39 3
 </g>
 </svg>
 </div>
-<footer>Tap a solo note or use ← → to step through the score.<span class="push" id="count"></span></footer>
+<audio id="recording" preload="auto"></audio>
+<div class="line" id="listenBar" role="group" aria-label="Recording">
+<button id="listen" aria-label="Play recording" disabled>Play</button>
+<input type="range" id="timeline" min="0" value="0" aria-label="Recording position" disabled>
+<span id="clock"><span id="elapsed"></span><span id="length"></span></span>
+<div class="line" id="rates" role="group" aria-label="Playback speed">
+<button data-rate="0.5" aria-pressed="false" aria-label="Half speed">½×</button>
+<button data-rate="0.75" aria-pressed="false" aria-label="Three-quarter speed">¾×</button>
+<button data-rate="1" class="on" aria-pressed="true" aria-label="Full speed">1×</button>
+</div>
+</div>
+<div id="audioError" role="alert" hidden></div>
+<footer><span><a href="https://commons.wikimedia.org/wiki/File:JOHN_MICHEL_CELLO-DVORAK_CELLO_CONCERTO_IN_B_MINOR_1st.ogg" target="_blank" rel="noopener">John Michel, cello</a> · <a href="https://creativecommons.org/licenses/by-sa/3.0/" target="_blank" rel="license noopener">CC BY-SA 3.0</a></span><span id="tip">Tap a note to start there · ← → to step</span><span id="count"></span></footer>
 </section>
 <aside>
 <div class="line"><small id="position"></small><button id="prev" class="push" aria-label="Previous note">←</button><button id="next" aria-label="Next note">→</button></div>
 <h2 id="pitch" aria-live="polite"></h2>
 <div id="stage"><canvas aria-label="Rotatable 3D left hand on the cello"></canvas>
 <div class="tools"><button id="whole">Full cello</button><button id="reset">Reset view</button></div>
-<div id="hint">Drag to rotate · Pinch or scroll to zoom</div>
+<div id="hint">Drag<span> to rotate</span> · Pinch<span> or scroll</span> to zoom</div>
 <button id="player" class="on" aria-pressed="true">Player view</button></div>
-<div class="line" id="transport"><button id="replay">Replay</button><input id="scrub" aria-label="Transition progress" type="range" min="0" max="100" value="100"><output id="phase" for="scrub"></output></div>
+<div class="line" id="transport"><button id="replay">Replay</button><input id="scrub" aria-label="Transition progress" type="range" min="0" max="100" value="100"><span id="live"><b id="now"></b><span id="upcoming"></span></span><output id="phase" for="scrub"></output></div>
 <div id="note"><b id="gesture"></b><span id="steps"></span></div>
 <div id="contacts"><div id="target"></div><div id="support"></div></div>
 <div id="rigInfo"><button id="bones" aria-pressed="false">Skeleton</button><span id="angles"></span><span id="fitWarn"></span></div>
 <details><summary>Reading the model</summary>
 <p>The small opening notes are a cue. The solo enters on beat four of bar 223. The printed fingerings are preserved; the others are performance suggestions. The repeated sixteenth-note figures use 1–2–3–2, without stopping a note with the thumb.</p>
-<p>Step in either direction or tap a note to move from the current hand position. Replay slows down the last move. Drag the slider to examine any instant. When only the bow crosses strings, the left hand stays still.</p>
+<p>Play follows the recording from the selected note. Tap a note or rehearsal mark to jump there, or drag the recording timeline. The score follows the sounding note while the hand prepares the next stop. Change speed without changing pitch.</p>
+<p>With the recording paused, step in either direction or tap a note to move from the current hand position. Replay slows down just one move. Drag the slider below the hand to examine any instant. When only the bow crosses strings, the left hand stays still.</p>
 <p>Gold rings mark the written targets and fill at contact. Mint numbers mark fingers already down, including suggested supports. Fingers away from their stops are half transparent. Previous position adds dashed white rings at the start of the last move.</p>
-<p>Positions, guides and supporting fingers are one possible interpretation, not extra written fingerings. A shift (Lagenwechsel) measures estimated palm travel along the fingerboard, not the distance between pitches. The timing is for study, not performance.</p>
+<p>Positions, guides and supporting fingers are one possible interpretation, not a reconstruction of the soloist’s actual hand. A shift (Lagenwechsel) measures estimated palm travel along the fingerboard, not the distance between pitches. Note times are estimated from pitch and attack changes; quiet and repeated notes are less certain.</p>
+<p>Recording: Antonín Dvořák, Cello Concerto in B minor, Op. 104, I. Allegro · John Michel, cello (Wikimedia Commons, linked below the score). Excerpted, adjusted in level, faded, encoded as FLAC and synchronized to this score and hand model. The recording and synchronized audiovisual study are licensed under CC BY-SA 3.0 Unported.</p>
 <p id="moments"></p>
 <p>Static gravity only, assuming a 30° lean from vertical and 1.90 / 1.12 / 0.43 kg upper arm, forearm and hand. This excludes string pressure, muscular forces and inertia.</p>
-<p>Player view looks down from near the nut toward the bridge. Turn it off to face the cello, with C–G–D–A from left to right. Distances are from the nut on an example 690 mm vibrating length, using equal temperament.</p>
+<p>Player view looks from above the nut toward the bridge, with A–D–G–C from left to right. Turn it off to face the cello, with C–G–D–A from left to right. Distances are from the nut on an example 690 mm vibrating length, using equal temperament.</p>
 <p>The melody sings mostly on A. Take the short E♭ in bar 226 on D to be in position for the next A♭. Return to D for the quiet end of the phrase in bar 236. The rapid figures alternate D–D–A–D, except for the printed <i>sul D</i> in bar 247.</p>
 <p>The generic adult model balances joint springs, reach, finger clearance and target contacts. The wrist angle is the bend from the forearm to the palm axis. The elbow angle measures flexion from straight. A fit warning indicates a modeled pad error above 1 mm. Turn on Skeleton to see the arm and finger chains. These are estimates, not measurements of tissue stress or safety.</p></details>
 </aside>
@@ -6704,9 +6736,11 @@ const events=[{"bar":223,"part":0,"rapid":false,"grace":false,"notes":[{"name":"
 /*RENDERER*/
 const $=id=>document.getElementById(id),svg=document.querySelector('svg'),paper=$('paper'),canvas=document.querySelector('canvas'),ctx=canvas.getContext('2d');
 const {point,contact,matches,ease}=rigSolver,plan=rigSolver.decodePlan(events,/*PLAN*/);
+const audio=$('recording'),timeline=$('timeline'),{onsets,durationMs}=/*TIMING*/;
 const strings=['C','G','D','A'],roman=['IV','III','II','I'],fingers={0:'Open',1:'Index',2:'Middle',3:'Ring',4:'Little',T:'Thumb'};
 const nodes=events.map(()=>[]),gold='#ffcb66',mint='#78e5d1';
-let at=0,zoom=1,whole=false,player=true,yaw=0,tilt=0,scale=1,prior=false;
+let at=0,goal=0,leadIn=false,following=false,audioFrame=0;
+let zoom=1,whole=false,player=true,yaw=0,tilt=0,scale=1,prior=false;
 for(const e of events)for(const n of e.notes)n.mm=contact(n)[1];
 function element(tag,attrs){
  const el=document.createElementNS(svg.namespaceURI,tag);
@@ -6736,25 +6770,43 @@ function reveal(){
  if(r.top<p.top+5||r.bottom>p.bottom-5)paper.scrollTop+=r.top-p.top-p.height*.37;
 }
 function select(i){
- if(i<0||i>=events.length||(pose&&i===at))return;
+ if(i<0||i>=events.length)return;
+ if(!audio.paused||(following&&i===at&&pose===plan[i]))return seekRecording(onsets[i]);
+ if(pose&&i===at&&!following)return;
  stopMotion();
  if(!pose)from=plan[i];
- else if(pose===to){origin=at;from=to}
+ else if(pose===to){origin=goal;from=to}
  else if(pose!==from){
   // A second tap during a shift starts at the displayed joints, not either endpoint.
   origin=-1;from={...pose,stops:markers.down,held:[],opacity:markers.opacity};
  }
- nodes[at].forEach(h=>h.classList.remove('active'));at=i;
- const {bar,notes,part}=events[i];
- to=plan[i];action=rigSolver.movement(from,to);
- const boxes=nodes[i].map(h=>{h.classList.add('active');return h.getBBox()});
+ following=false;
+ showTime(pose?onsets[i]:0);
+ highlight(i);
+ setGoal(i);
+ if(!pose||action.still||reduced.matches)seek(1);
+ else play(0,false);
+}
+function highlight(i,cue=false){
+ nodes[at].forEach(h=>h.classList.remove('active'));at=i;leadIn=cue;
+ const {bar,part}=events[i];
+ band.style.visibility=cue?'hidden':'visible';
+ const boxes=nodes[i].map(h=>{h.classList.toggle('active',!cue);return h.getBBox()});
  const x=Math.min(...boxes.map(b=>b.x)),y=Math.min(...boxes.map(b=>b.y));
  band.setAttribute('x',x-.4);band.setAttribute('width',Math.max(...boxes.map(b=>b.x+b.width))-x+.8);
  band.setAttribute('y',y-3);band.setAttribute('height',Math.max(...boxes.map(b=>b.y+b.height))-y+6);
  for(const [label,b] of jumps)b.classList.toggle('on',label===section(events[i]));
  $('prev').disabled=!i;$('next').disabled=i===events.length-1;
- $('count').textContent=`${i+1} / ${events.length}`;
- $('position').textContent=`${part?'Rehearsal '+part:'Pickup'}  ·  Bar ${bar}`;
+ $('count').textContent=`${cue?0:i+1} / ${events.length}`;
+ $('position').textContent=cue?'Cue · Solo on beat 4':`${part?'Rehearsal '+part:'Pickup'}  ·  Bar ${bar}`;
+ const stop=e=>`${digits(e.notes)} on ${onStrings(e.notes)}`,next=events[cue?0:i+1];
+ $('now').textContent=cue?'Lead-in':`Now: ${stop(events[i])}`;
+ $('upcoming').textContent=next?`Next: ${stop(next)}`:'';
+ reveal();
+}
+function setGoal(i){
+ goal=i;to=plan[i];action=rigSolver.movement(from,to);
+ const {notes}=events[i];
  const pitch=e=>e.notes.map(n=>n.name).join(' + ');
  $('pitch').textContent=pitch(events[i]);
  if(origin!==null){
@@ -6768,12 +6820,10 @@ function select(i){
  $('support').textContent=to.held.length?'Also held: '+to.held.slice().sort((a,b)=>order(a.f)-order(b.f)).map(n=>`${n.f} on ${strings[n.s]}`).join(' · '):'';
  $('fitWarn').textContent=to.error>1?`Fit error ${to.error.toFixed(1)} mm`:'';
  $('scrub').disabled=$('replay').disabled=action.still;
- describe(notes);reveal();
- if(!pose||action.still||reduced.matches)seek(1);
- else play(0,false);
+ describe(notes);
 }
 $('prev').onclick=()=>select(at-1);$('next').onclick=()=>select(at+1);
-document.addEventListener('keydown',e=>{if(e.target!==$('scrub')&&(e.key==='ArrowRight'||e.key==='ArrowLeft')){e.preventDefault();select(at+(e.key==='ArrowRight'?1:-1))}});
+document.addEventListener('keydown',e=>{if(e.target.type!=='range'&&(e.key==='ArrowRight'||e.key==='ArrowLeft')){e.preventDefault();select(at+(e.key==='ArrowRight'?1:-1))}});
 function magnify(d){zoom=Math.min(3,Math.max(1,zoom+d));svg.style.width=`max(${zoom*100}%,${620*zoom}px)`;$('zoom').textContent=zoom*100+'%';$('minus').disabled=zoom===1;$('plus').disabled=zoom===3;reveal()}
 $('plus').onclick=()=>magnify(.25);$('minus').onclick=()=>magnify(-.25);
 const add=(a,b)=>a.map((v,i)=>v+b[i]),mul=(a,s)=>a.map(v=>v*s);
@@ -6828,7 +6878,7 @@ function describe(notes){
   if(roll)steps.push(`Keep ${strings[roll.s]}, add ${onStrings(arriving)}`);
   if(!to.stops.length){
    steps.push(`Open ${onStrings(notes)}`);
-   const next=events.slice(at+1).find(e=>e.notes.some(n=>n.mm));
+   const next=events.slice(goal+1).find(e=>e.notes.some(n=>n.mm));
    if(next)steps.push(`Prepare ${digits(next.notes.filter(n=>n.mm))} for ${next.notes.find(n=>n.mm).name}`);
   }else if(!lower&&!roll){
    const land=arriving.filter(n=>!slides.some(m=>m.f===n.f)&&n!==replacement);
@@ -6889,14 +6939,106 @@ function play(start,slow){
  seek(start);
  let last=performance.now();
 }
+function studyMove(){
+ if(!following)return;
+ following=false;
+ if(goal!==at)highlight(goal);
+ showTime(onsets[goal]);
+}
 $('replay').onclick=()=>{
+ studyMove();
  if(animation){stopMotion();transport();draw()}
  else play(progress===1?0:progress,true);
 };
 $('scrub').onpointerdown=()=>{stopMotion();transport()};
-$('scrub').oninput=e=>{stopMotion();seek(+e.target.value/100)};
+$('scrub').oninput=e=>{studyMove();stopMotion();seek(+e.target.value/100)};
 reduced.onchange=()=>{if(reduced.matches&&animation){stopMotion();seek(1)}};
 $('bones').onclick=()=>{showBones=!showBones;$('bones').classList.toggle('on',showBones);$('bones').setAttribute('aria-pressed',showBones);draw()};
+
+// Only the last part of a note is available to prepare the next stop.
+const approach=plan.map((p,i)=>{
+ if(!i||plan[i-1].q===p.q)return 0;
+ const travel=Math.abs(p.q[1]-plan[i-1].q[1]);
+ return Math.min((onsets[i]-onsets[i-1])*.65,85+travel*1.7);
+});
+function clock(ms){
+ const s=Math.floor(ms/1000);
+ return `${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}.${Math.floor(ms/100)%10}`;
+}
+timeline.max=durationMs;
+$('length').textContent=' / '+clock(durationMs);
+function showTime(ms){
+ timeline.value=ms;
+ const label=clock(ms);
+ if($('elapsed').textContent!==label){
+  $('elapsed').textContent=label;
+  timeline.setAttribute('aria-valuetext',label);
+ }
+}
+function followRecording(ms){
+ showTime(ms);
+ // Sample the recording directly, even after a seek or a missed frame. The
+ // score and bow stay on the sounding note while the hand can be one ahead.
+ const sounding=onsets.findLastIndex(t=>t<=ms),i=Math.max(0,sounding),next=i+1;
+ const preparing=!reduced.matches&&next<plan.length&&ms>onsets[next]-approach[next];
+ const target=preparing?next:i,u=preparing?1-(onsets[next]-ms)/approach[next]:1;
+ const changeNote=!following||at!==i||leadIn!==(sounding<0),changeMove=!following||goal!==target;
+ if(changeNote)highlight(i,sounding<0);
+ if(changeMove){
+  origin=target?target-1:null;from=plan[origin??0];
+  setGoal(target);
+ }
+ following=true;
+ if(changeNote||changeMove||u!==progress)seek(u);
+}
+function seekRecording(ms){
+ stopMotion();
+ audio.currentTime=ms/1000;
+ followRecording(ms);
+}
+function tickRecording(){
+ followRecording(audio.ended?durationMs:Math.min(durationMs,Math.round(audio.currentTime*1000)));
+ if(!audio.paused)audioFrame=requestAnimationFrame(tickRecording);
+}
+function playbackChanged(){
+ cancelAnimationFrame(audioFrame);
+ const playing=!audio.paused,label=playing?'Pause':'Play';
+ $('listen').textContent=label;$('listen').setAttribute('aria-label',label+' recording');
+ $('listen').classList.toggle('playing',playing);
+ $('transport').classList.toggle('listening',playing);
+ $('pitch').setAttribute('aria-live',playing?'off':'polite');
+ $('phase').setAttribute('aria-live',playing?'off':'polite');
+ if(playing)stopMotion();
+ if(playing||following)tickRecording();
+ if(!playing&&model&&surface.width!==canvas.width)draw();
+ transport();
+}
+function audioError(message){
+ $('audioError').textContent=`Recording unavailable: ${message}. You can still step through the score.`;
+ $('audioError').hidden=false;
+}
+audio.onerror=()=>{
+ audio.pause();
+ audioError(audio.error.message||`media error ${audio.error.code}`);
+ $('listen').disabled=timeline.disabled=true;
+};
+audio.onplay=audio.onpause=audio.onended=playbackChanged;
+$('listen').onclick=()=>{
+ if(!audio.paused)return audio.pause();
+ $('audioError').hidden=true;
+ const ms=Number(timeline.value);
+ if(!following||ms===durationMs)seekRecording(ms===durationMs?0:ms);
+ audio.play().catch(error=>{
+  if(error.name==='AbortError'&&audio.paused)return;
+  audioError(error.message);
+ });
+};
+timeline.oninput=()=>seekRecording(+timeline.value);
+const rates=$('rates').querySelectorAll('button');
+for(const button of rates)button.onclick=()=>{
+ audio.defaultPlaybackRate=audio.playbackRate=Number(button.dataset.rate);
+ for(const b of rates){b.classList.toggle('on',b===button);b.setAttribute('aria-pressed',b===button)}
+};
 function draw(){
  const W=canvas.clientWidth,H=canvas.clientHeight,ratio=Math.min(devicePixelRatio,2);
  if(!W||!H)return;
@@ -6905,11 +7047,11 @@ function draw(){
   lastEvent=-1;
  }
  ctx.clearRect(0,0,W,H);
- const ns=events[at].notes,pressed=ns.filter(n=>n.mm);
+ const ns=leadIn?[]:events[at].notes,targets=events[goal].notes,pressed=targets.filter(n=>n.mm);
  const {down,opacity}=markers;
- const eye=player&&!whole?[-215,-20,165]:null;
- const size=scale*(whole?Math.min(W/815,H/1320):eye?Math.min(W/234,H/220,(H-80)/150):Math.min(W/272,H/302));
- const center=whole?[83,490,-80]:[cameraX,cameraY??to.q[1],eye?20:0];
+ const eye=player&&!whole?[-65,-45,140]:null;
+ const size=scale*(whole?Math.min(W/815,H/1320):eye?Math.min(W/234,H/220,(H-80)/165):Math.min(W/272,H/302));
+ const center=whole?[83,490,-80]:[cameraX,cameraY??to.q[1],eye?18:0];
  const proj=view.project,aim=()=>view.aim(W,H,size,center,yaw,tilt,eye);
  function stringLabels(){
   const d=Math.max(0,center[1]-(H/2-40)/size/Math.cos(tilt));
@@ -6917,21 +7059,21 @@ function draw(){
   return {d,x};
  }
  if(!whole){
-  if(lastEvent!==at){
-   lastEvent=at;
+  if(lastEvent!==goal){
    aim();
-   const start=center.slice();
-   const bounds=[...to.rig.fingers.flat(),...to.rig.thumb,to.rig.wrist,...to.stops.map(contact)].map(proj);
    // A fingertip under a control is out of view even if it's still on the canvas.
    const controls=[$('hint'),$('player'),$('whole').parentElement].map(el=>[el.offsetLeft,el.offsetTop,el.offsetWidth,el.offsetHeight]);
    controls.push([stringLabels().x-45,11,90,18]);
-   if(bounds.some(([x,y])=>x<14||x>W-14||y<14||y>H-14||
-    controls.some(([l,t,w,h])=>x>l-14&&x<l+w+14&&y>t-14&&y<t+h+14))){
-    const focus=to.stops.length?average(to.stops.map(contact)):[0,to.q[1],0];
-    center[0]=scale>1.5?focus[0]+15:53;
-    center[1]=scale>1.5?(to.q[1]+focus[1])/2:to.q[1];
+   function frame(p){
+    const bounds=[...p.rig.fingers.flat(),...p.rig.thumb,p.rig.wrist,...p.stops.map(contact)].map(proj);
+    if(!bounds.some(([x,y])=>x<14||x>W-14||y<14||y>H-(eye?24:14)||
+     controls.some(([l,t,w,h])=>x>l-14&&x<l+w+14&&y>t-14&&y<t+h+14)))return center.slice(0,2);
+    const focus=p.stops.length?average(p.stops.map(contact)):[0,p.q[1],0];
+    return scale>1.5?[focus[0]+15,(p.q[1]+focus[1])/2]:[53,p.q[1]];
    }
-   cameraPath=[start,center.slice()];
+   // A seek can land partway through a move far from the previous camera.
+   cameraPath=[following&&lastEvent!==origin?frame(from):center.slice(0,2),frame(to)];
+   lastEvent=goal;
   }
   const [a,b]=cameraPath,t=ease(progress);
   center[0]=cameraX=a[0]+(b[0]-a[0])*t;
@@ -6947,7 +7089,8 @@ function draw(){
   $('moments').textContent=`Estimated gravity moments: shoulder ${s} N·m, elbow ${e} N·m, wrist ${w} N·m.`;
  }
  if(model){
-  model.render({at,W,H,ratio,center,camera,size,ns,joints,whole,opacity});
+  // Keep the score and labels sharp, but don't supersample the moving 3D scene.
+  model.render({at:leadIn?-1:at,W,H,ratio:audio.paused?ratio:1,center,camera,size,ns,joints,whole,opacity});
   overlay();
   return;
  }
@@ -7023,30 +7166,31 @@ function draw(){
   ctx.globalAlpha=1;
  }
  if(prior&&origin!==null){ctx.setLineDash([3,3]);for(const n of events[origin]?.notes||from.stops)if(n.f!=='0')dot(proj(contact(n)),8,'white','#ffffff18');ctx.setLineDash([])}
+ const supports=down.filter(n=>!pressed.some(m=>matches(n,m))).map(n=>({n,p:proj(contact(n)),color:mint}));
  if(!whole&&progress>0&&progress<1){
   for(const n of action.guide?[action.guide]:action.slides){
    if((action.guide&&progress>.75)||down.some(m=>m.f===n.f))continue;
    const tip=(n.f==='T'?joints.thumb:joints.fingers[rigSolver.digit(n.f)])[3];
    const a=proj(contact(n)),b=proj(point(n.s,tip[1]));
    ctx.setLineDash([3,3]);line(a,b,1.8,'#effffb');ctx.setLineDash([]);
-   dot(b,8,'#effffb','#10242a');label(b[0],b[1],n.f,'#effffb','bold 11px system-ui');
+   supports.push({n,p:b,color:'#effffb'});
   }
  }
- for(const n of ns){
+ // Put held fingers and moving guides on the opposite side from the target.
+ supports.sort((a,b)=>a.p[1]-b.p[1]);
+ const left=Math.min(...supports.map(s=>s.p[0]),...pressed.map(n=>proj(contact(n))[0]))-28;
+ let edge=55-21;
+ for(const [i,{n,p,color}] of supports.entries()){
+  if(whole){dot(p,3,mint,'#10242a');continue}
+  const limit=H-55-21*(supports.length-1-i);
+  edge=Math.min(limit,Math.max(edge+21,p[1]));
+  const q=[eye?Math.max(12,left):Math.min(W-12,p[0]+28),edge];
+  line(p,q,1.2,color);dot(p,2,color,'#10242a');
+  dot(q,8,color,'#10242a');label(q[0],q[1],n.f,color,'bold 11px system-ui');
+ }
+ for(const n of targets){
   const reached=!n.mm||down.some(m=>matches(n,m));
   dot(proj(contact(n)),whole?3:5,reached?'#162830':gold,reached?n.mm?gold:mint:'#10242aaa');
- }
- // Space badges across the player's view, or down the strings in front view.
- const axis=eye?0:1,margin=eye?12:55;
- const supports=down.filter(n=>!pressed.some(m=>matches(n,m))).map(n=>({n,p:proj(contact(n))})).sort((a,b)=>a.p[axis]-b.p[axis]);
- let edge=margin-21;
- for(const [i,{n,p}] of supports.entries()){
-  if(whole){dot(p,3,mint,'#10242a');continue}
-  const q=eye?[p[0]-18,Math.min(H-55,p[1]+28)]:[Math.min(W-12,p[0]+28),p[1]];
-  const limit=(eye?W:H)-margin-21*(supports.length-1-i);
-  q[axis]=edge=Math.min(limit,Math.max(edge+21,q[axis]));
-  line(p,q,1.2,mint);dot(p,2,mint,'#10242a');
-  dot(q,8,mint,'#10242a');label(q[0],q[1],n.f,mint,'bold 11px system-ui');
  }
  const stops=[...new Set(pressed.map(n=>n.f))];
  for(const f of stops){
@@ -7088,4 +7232,9 @@ $('whole').onclick=()=>{whole=!whole;$('whole').textContent=whole?'Hand detail':
 $('reset').onclick=resetView;
 $('player').onclick=()=>{player=!player;$('player').classList.toggle('on',player);$('player').setAttribute('aria-pressed',player);resetView()};
 new ResizeObserver(draw).observe(canvas);magnify(0);select(at);
+</script>
+<script>
+// The score and manual study controls can start before the audio finishes downloading.
+audio.src='data:audio/flac;base64,/*AUDIO*/';
+$('listen').disabled=timeline.disabled=false;
 </script></html>

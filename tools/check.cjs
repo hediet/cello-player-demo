@@ -37,12 +37,18 @@ const {chromium}=require('playwright-core'),assert=require('node:assert/strict')
   const pos=()=>page.evaluate(()=>[cameraX,cameraY,canvas.clientWidth,canvas.clientHeight]);
   const next=async()=>button('Next note').click();
   const previous=async()=>button('Previous note').click();
+  const sightline=()=>page.evaluate(()=>{
+   const [nearA,nearC,farA,farC]=[[3,110],[0,110],[3,600],[0,600]].map(([s,d])=>view.project(point(s,d)));
+   return {width:nearC[0]-nearA[0],farWidth:farC[0]-farA[0],rise:nearA[1]-farA[1],run:farA[0]-nearA[0]};
+  });
   assert.equal(await button('Player view').getAttribute('aria-pressed'),'true');
-  const playerPoint=await page.evaluate(()=>view.project(contact(events[0].notes[0])));
+  const player=await sightline();
+  assert(player.width>player.farWidth&&player.farWidth>0&&player.rise>2*Math.abs(player.run),
+   'A on the left, strings receding up the screen toward the bridge');
   await button('Player view').tap();
   assert.equal(await button('Player view').getAttribute('aria-pressed'),'false');
-  const frontPoint=await page.evaluate(()=>view.project(contact(events[0].notes[0])));
-  assert(Math.abs(frontPoint[1]-playerPoint[1])>15);
+  const front=await sightline();
+  assert(front.width<0&&front.rise<0);
   await button('Player view').tap();
   await button('10').tap();await shot('shift');
   assert(await page.evaluate(()=>at===1&&pose===plan[1]));
@@ -189,6 +195,55 @@ const {chromium}=require('playwright-core'),assert=require('node:assert/strict')
   assert(await page.evaluate(()=>paper.scrollWidth===paper.clientWidth));
   await note(299,'Bar 255 · B♭4 · Middle');
   assert(await button('Next note').isDisabled());
+
+  await page.emulateMedia({reducedMotion:'no-preference'});
+  const timeline=page.getByRole('slider',{name:'Recording position',exact:true});
+  const listen=button('Play recording'),pause=button('Pause recording');
+  assert(await page.evaluate(()=>audio.paused&&Math.abs(audio.duration-108.64)<.01));
+  await button('Reset view').tap();
+  await timeline.fill('45185');
+  assert(await page.evaluate(()=>{
+   const [x,y]=view.project(contact(events[33].notes[0]));
+   return at===32&&goal===33&&x>0&&x<canvas.clientWidth&&y>0&&y<canvas.clientHeight;
+  }),'seeking from high to low in the middle of a move frames the incoming finger');
+  await timeline.fill('31870');
+  assert(await page.evaluate(()=>at===23&&nodes[23][0].classList.contains('active')&&goal===24&&
+   progress>0&&progress<1&&markers.down.length===2&&!animation),'prepare E under the sounding grace note');
+  await timeline.fill('31910');
+  assert(await page.evaluate(()=>at===24&&pose===plan[24]&&audio.paused));
+  await timeline.fill('68560');
+  assert(await page.evaluate(()=>at===47&&pose.rig===plan[46].rig&&markers.down.length===3),'bow only');
+  await timeline.fill('88800');
+  assert(await page.evaluate(()=>at===170&&pose===plan[170]),'slowing before rehearsal 11');
+
+  await page.setViewportSize({width:1194,height:834});
+  await button('Half speed').tap();
+  await button('Animato').tap();
+  await listen.tap();
+  await page.waitForFunction(()=>!audio.paused&&at>=46);
+  assert(await page.evaluate(()=>!animation&&audio.playbackRate===.5&&audio.currentTime>=68.37&&audio.currentTime<71));
+  await note(1,'Bar 224 · A♭4 · Index');
+  assert(await page.evaluate(()=>!audio.paused&&audio.currentTime>=2.515&&audio.currentTime<4));
+  await button('Three-quarter speed').tap();
+  await pause.tap();await listen.waitFor();
+  assert(await page.evaluate(()=>audio.paused&&audio.playbackRate===.75&&!animation));
+  const frozen=()=>page.evaluate(()=>[audio.currentTime,at,progress,pose.q]);
+  const paused=await frozen();
+  await button('Full speed').tap();
+  assert.deepEqual(await frozen(),paused);
+  await listen.tap();
+  await page.waitForFunction(t=>audio.currentTime>t+.05,paused[0]);
+  // Advance just the media clock, without asking the viewer to visit intervening notes.
+  await page.evaluate(()=>{audio.currentTime=59});
+  await page.waitForFunction(()=>at===41&&pose===plan[41]);
+  assert(await page.evaluate(()=>audio.playbackRate===1&&audio.currentTime<60&&!animation));
+  await timeline.fill('108180');
+  await page.waitForFunction(()=>audio.ended);await listen.waitFor();
+  assert(await page.evaluate(()=>at===299&&pose===plan[299]&&timeline.value===timeline.max));
+  await listen.tap();await pause.tap();await listen.waitFor();
+  assert(await page.evaluate(()=>at===0&&leadIn&&!svg.querySelector('.head.active')));
+
+  await page.emulateMedia({reducedMotion:'reduce'});
   await page.addInitScript(()=>{
    const original=HTMLCanvasElement.prototype.getContext;
    HTMLCanvasElement.prototype.getContext=function(kind,...args){
@@ -203,6 +258,6 @@ const {chromium}=require('playwright-core'),assert=require('node:assert/strict')
   assert(await page.evaluate(()=>!model&&markers.opacity[1]===1&&markers.opacity[4]===.5));
   await shot('fallback');
   assert.deepEqual(errors,[]);
-  console.log(`WebGL, ${halfAlpha} half-alpha pixels, player view, direct and interrupted moves, gestures, replay, portrait and fallback passed`);
+  console.log(`WebGL, ${halfAlpha} half-alpha pixels, player view, interrupted moves, gestures, replay, recording sync, seeking, speeds, portrait and fallback passed`);
  }finally{await b.close()}
 })()
